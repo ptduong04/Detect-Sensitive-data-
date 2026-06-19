@@ -1,0 +1,13 @@
+Fake employee records for Amazon Macie lab testing only.
+
+Employee: Maria Santos
+Email: maria.santos@example.com
+Phone: +1-206-555-0168
+SSN: 123-45-6789
+Passport: 123456789
+
+Employee: John Smith
+Email: john.smith@example.com
+Phone: +1-303-555-0144
+SSN: 987-65-4321
+Drivers License: S1234567

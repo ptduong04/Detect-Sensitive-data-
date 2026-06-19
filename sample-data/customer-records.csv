@@ -1,0 +1,4 @@
+customer_id,full_name,email,phone,credit_card,notes
+1001,Alice Nguyen,alice.nguyen@example.com,+1-415-555-0101,4111111111111111,Fake Visa test number for Macie lab
+1002,Brian Tran,brian.tran@example.com,+1-212-555-0199,5555555555554444,Fake Mastercard test number for Macie lab
+1003,Chris Pham,chris.pham@example.com,+1-650-555-0123,378282246310005,Fake Amex test number for Macie lab

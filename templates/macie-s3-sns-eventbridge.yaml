@@ -1,0 +1,101 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Core resources for Amazon Macie S3 sensitive data detection lab.
+
+Parameters:
+  EmailAddress:
+    Type: String
+    Description: Email address that receives SNS notifications. Confirm the SNS subscription email after stack creation.
+    AllowedPattern: ".+@.+\\..+"
+  LabBucketName:
+    Type: String
+    Default: ""
+    Description: Optional globally unique S3 bucket name. Leave empty to let CloudFormation generate one.
+
+Conditions:
+  HasCustomBucketName: !Not [!Equals [!Ref LabBucketName, ""]]
+
+Resources:
+  LabBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !If [HasCustomBucketName, !Ref LabBucketName, !Ref AWS::NoValue]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: Project
+          Value: detect-sensitive-macie-lab
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub detect-sensitive-macie-alerts-${AWS::StackName}
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref EmailAddress
+      Tags:
+        - Key: Project
+          Value: detect-sensitive-macie-lab
+
+  MacieFindingsRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub detect-sensitive-macie-findings-${AWS::StackName}
+      Description: Send Amazon Macie finding events to SNS email topic.
+      EventBusName: default
+      EventPattern:
+        source:
+          - aws.macie
+        detail-type:
+          - Macie Finding
+      State: ENABLED
+      Targets:
+        - Id: SnsMacieFindingsTarget
+          Arn: !Ref AlertTopic
+          InputTransformer:
+            InputPathsMap:
+              account: $.account
+              bucket: $.detail.resourcesAffected.s3Bucket.name
+              findingType: $.detail.type
+              objectKey: $.detail.resourcesAffected.s3Object.key
+              region: $.region
+              severity: $.detail.severity.description
+              time: $.time
+            InputTemplate: '"Amazon Macie finding detected\nTime: <time>\nAccount: <account>\nRegion: <region>\nType: <findingType>\nSeverity: <severity>\nBucket: <bucket>\nObject: <objectKey>\nOpen Amazon Macie console to review full details."'
+
+  AlertTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics:
+        - !Ref AlertTopic
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowEventBridgePublish
+            Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref AlertTopic
+
+Outputs:
+  StackName:
+    Description: CloudFormation stack name.
+    Value: !Ref AWS::StackName
+  LabBucketName:
+    Description: S3 bucket for sample sensitive data.
+    Value: !Ref LabBucket
+  AlertTopicArn:
+    Description: SNS topic ARN for Macie alerts.
+    Value: !Ref AlertTopic
+  MacieFindingsRuleName:
+    Description: EventBridge rule name.
+    Value: !Ref MacieFindingsRule

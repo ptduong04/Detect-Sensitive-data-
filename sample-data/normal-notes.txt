@@ -1,0 +1,9 @@
+Project notes for the Macie lab.
+
+This file should not contain intentional sensitive data. It is included to show that the S3 bucket can contain both sensitive and non-sensitive objects.
+
+Tasks:
+- Upload files to S3.
+- Run Amazon Macie sensitive data discovery job.
+- Review findings.
+- Confirm EventBridge to SNS email notification.
